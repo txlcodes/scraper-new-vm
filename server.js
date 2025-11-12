@@ -20,11 +20,11 @@ async function enterEmailAddress(page, fieldSelector, email) {
   await field.click();
   await page.keyboard.press('Control+A');
   await page.keyboard.press('Delete');
-  await page.waitForTimeout(500);
-  await field.type(email, { delay: 50 });
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(300);
+  await field.type(email, { delay: 30 });
+  await page.waitForTimeout(300);
   await page.keyboard.press('Enter');
-  await page.waitForTimeout(1000);
+  await page.waitForTimeout(800);
 }
 
 async function clickEmailPill(page, email) {
@@ -114,10 +114,23 @@ async function clickLinkedInTab(page) {
 
 async function clearToField(page) {
   console.log('🗑️ Clearing To field...');
-  const toField = await page.$('[aria-label="To"]');
-  await toField.click({ clickCount: 3 });
+  
+  // FIRST: Click on a safe area away from any email pills
+  await page.mouse.click(50, 200); // Click in empty space
+  await page.waitForTimeout(300);
+  
+  // SECOND: Focus the field without clicking on pills
+  await page.focus('[aria-label="To"]');
+  await page.waitForTimeout(200);
+  
+  // THIRD: Select all and delete
+  await page.keyboard.press('Control+A');
   await page.keyboard.press('Delete');
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(300);
+  
+  // FOURTH: Click away again to ensure no pill is selected
+  await page.mouse.click(50, 200);
+  await page.waitForTimeout(300);
 }
 
 async function closeProfileCard(page) {
