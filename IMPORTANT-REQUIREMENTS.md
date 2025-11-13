@@ -20,10 +20,13 @@ Our scraper interacts with Outlook web interface which requires:
 
 ## Deployment Options
 
-### ✅ Option 1: Windows VM (RECOMMENDED)
-- Windows Azure VM has GUI
+### ✅ Option 1: Windows VM with GUI (REQUIRED)
+- **MUST BE**: Windows Server with Desktop Experience
+- **NOT**: Windows Server Core (no GUI - won't work!)
+- **Image to choose**: "Windows Server 2022 Datacenter Azure Edition" or "Windows Server 2019 Datacenter"
+- **MUST have**: Desktop Experience (GUI)
 - RDP in to see desktop
-- Browser opens visibly
+- Browser opens visibly in RDP session
 - Manual login works
 - **THIS IS THE ONLY RELIABLE OPTION**
 
