@@ -156,11 +156,13 @@ async function initializeBrowser() {
     const fs = require('fs');
     const hasSavedAuth = fs.existsSync('auth.json');
     
-    // Always use headless: false (needed for manual login)
-    // On Azure Linux, use Xvfb virtual display (start with: Xvfb :99 & export DISPLAY=:99)
-    // On Windows Azure VM, GUI works natively
+    // ⚠️ CRITICAL: headless: false is REQUIRED
+    // Browser window MUST be visible - you must see Chromium open
+    // This scraper DOES NOT WORK with headless: true
+    // Linux VMs without GUI WILL NOT WORK for manual login
+    // ONLY use Windows VM with GUI, or local machine with display
     browser = await chromium.launch({ 
-      headless: false,
+      headless: false, // REQUIRED - browser must be visible
       slowMo: 30,
       args: process.platform === 'linux' ? [
         '--no-sandbox',
