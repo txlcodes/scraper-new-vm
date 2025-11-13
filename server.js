@@ -2,6 +2,10 @@ const express = require('express');
 const cors = require('cors');
 const { chromium } = require('playwright');
 
+// For Azure/Linux: Use Xvfb virtual display (DISPLAY=:99)
+// Browser will run with headless: false but use virtual display
+// This allows manual login while running on headless server
+
 const app = express();
 app.use(cors());
 app.use(express.json());
@@ -149,21 +153,62 @@ async function initializeBrowser() {
   console.log('🚀 Starting browser...');
   
   try {
+    const fs = require('fs');
+    const hasSavedAuth = fs.existsSync('auth.json');
+    
+    // Always use headless: false (needed for manual login)
+    // On Azure Linux, use Xvfb virtual display (start with: Xvfb :99 & export DISPLAY=:99)
+    // On Windows Azure VM, GUI works natively
     browser = await chromium.launch({ 
       headless: false,
-      slowMo: 30
+      slowMo: 30,
+      args: process.platform === 'linux' ? [
+        '--no-sandbox',
+        '--disable-setuid-sandbox',
+        '--disable-dev-shm-usage'
+      ] : []
     });
     
-    const context = await browser.newContext({ 
-      storageState: 'auth.json'
-    });
+    let context;
+    if (hasSavedAuth) {
+      console.log('📂 Loading saved authentication...');
+      try {
+        context = await browser.newContext({ 
+          storageState: 'auth.json'
+        });
+      } catch (err) {
+        console.log('⚠️ Failed to load saved auth, creating new context');
+        context = await browser.newContext();
+      }
+    } else {
+      context = await browser.newContext();
+    }
     
     page = await context.newPage();
 
-    console.log('👀 BROWSER WINDOW OPENED - PLEASE LOGIN MANUALLY');
-    
+    console.log('🌐 Navigating to Outlook...');
     await page.goto('https://outlook.office.com/mail/');
-    await page.waitForSelector('button[aria-label="New mail"]', { timeout: 120000 });
+    
+    // Wait a bit for page to load
+    await page.waitForTimeout(3000);
+    
+    // Check if already logged in
+    const isAlreadyLoggedIn = await page.evaluate(() => {
+      return !!document.querySelector('button[aria-label="New mail"]');
+    });
+    
+    if (isAlreadyLoggedIn) {
+      console.log('✅ Already logged in!');
+      await context.storageState({ path: 'auth.json' });
+      isLoggedIn = true;
+      console.log('🎯 Browser ready for email processing!');
+      return true;
+    }
+    
+    console.log('👀 BROWSER WINDOW OPENED - PLEASE LOGIN MANUALLY');
+    console.log('⏳ Waiting up to 3 minutes for login...');
+    
+    await page.waitForSelector('button[aria-label="New mail"]', { timeout: 180000 });
     console.log('✅ Manual login successful!');
 
     await context.storageState({ path: 'auth.json' });
@@ -327,7 +372,7 @@ app.get('/login', async (req, res) => {
     } else {
       res.json({ 
         success: false,
-        message: 'Login failed. Please check browser window.',
+        message: 'Login failed. Please check browser window or try again. The browser may need more time to load.',
         timestamp: new Date().toISOString()
       });
     }
@@ -336,6 +381,30 @@ app.get('/login', async (req, res) => {
       success: false,
       message: error.message,
       timestamp: new Date().toISOString()
+    });
+  }
+});
+
+app.get('/screenshot', async (req, res) => {
+  try {
+    if (!page) {
+      return res.status(404).json({ 
+        success: false,
+        message: 'Browser not initialized. Call /login first.' 
+      });
+    }
+    
+    const screenshot = await page.screenshot({ 
+      type: 'png',
+      fullPage: false 
+    });
+    
+    res.setHeader('Content-Type', 'image/png');
+    res.send(screenshot);
+  } catch (error) {
+    res.status(500).json({ 
+      success: false,
+      message: error.message 
     });
   }
 });
