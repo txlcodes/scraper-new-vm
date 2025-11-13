@@ -6,15 +6,25 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node automation.js",
+    "batch": "node batch-processor.js",
+    "scrape-db": "node database-processor.js",
+    "scrape-excel": "node excel-processor.js",
+    "add-fake-linkedin": "node add-fake-linkedin.js",
     "postinstall": "npx playwright install chromium"
   },
-  "keywords": ["linkedin", "outlook", "automation", "api"],
+  "keywords": [
+    "linkedin",
+    "outlook",
+    "automation",
+    "api"
+  ],
   "author": "Talha",
   "license": "ISC",
   "dependencies": {
-    "playwright": "^1.55.0",
+    "cors": "^2.8.5",
     "express": "^4.18.2",
-    "cors": "^2.8.5"
+    "playwright": "^1.55.0",
+    "xlsx": "^0.18.5"
   },
   "engines": {
     "node": ">=18"
